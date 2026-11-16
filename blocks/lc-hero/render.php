@@ -27,7 +27,7 @@ $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'hero' ) )
 		<div class="row">
 			<div class="col-12 col-md-6 my-auto">
 				<h1 class="has-900-font-size fw-semibold mb-4"><span class="headline-underline"><?php echo esc_html( $title ); ?></span></h1>
-				<p class="has-700-font-size mb-5"><?php echo esc_html( $intro ); ?></p>
+				<p class="has-700-font-size mb-5"><?= wp_kses_post( $intro ); ?></p>
 			</div>
 			<div class="col-12 col-md-6 my-auto mb-4">
 				<?php if ( $image_id ) { ?>
