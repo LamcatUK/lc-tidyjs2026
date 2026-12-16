@@ -43,12 +43,22 @@ function lc_tidyjs2026_head_tags() {
 		if ( $ga_property ) {
 			?>
 			<!-- Google Analytics -->
-			<script async src="https://www.googletagmanager.com/gtag/js?id=<?= esc_attr( $ga_property ); // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- third-party vendor snippet with a dynamic id, not a local file to enqueue; matches Google's own integration instructions ?>"></script>
 			<script>
 				window.dataLayer = window.dataLayer || [];
 				function gtag(){ dataLayer.push(arguments); }
+				// Consent Mode defaults, set before anything else is pushed. CookieYes
+				// (managed in its web app, no WP plugin UI) sends the update after the visitor chooses.
+				gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
 				gtag('js', new Date());
 				gtag('config', '<?= esc_js( $ga_property ); ?>');
+				// gtag.js is what sets cookies, so it's injected only once CookieYes has loaded
+				// (see lc_tidyjs2026_async_cookieyes()). The dataLayer pushes above set none.
+				( window.lcAfterCky || function ( f ) { f(); } )( function () {
+					var s = document.createElement( 'script' );
+					s.async = true;
+					s.src = 'https://www.googletagmanager.com/gtag/js?id=<?= esc_js( $ga_property ); ?>';
+					document.head.appendChild( s );
+				} );
 			</script>
 			<?php
 		}
@@ -58,7 +68,9 @@ function lc_tidyjs2026_head_tags() {
 			?>
 			<!-- Google Tag Manager -->
 			<script>
+				( window.lcAfterCky || function ( f ) { f(); } )( function () {
 				(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','<?= esc_js( $gtm_property ); ?>');
+				} );
 			</script>
 			<!-- End Google Tag Manager -->
 			<?php
@@ -162,3 +174,41 @@ function lc_tidyjs2026_custom_body_close_scripts() {
 	lc_tidyjs2026_print_custom_scripts( 'custom_body_close' );
 }
 add_action( 'wp_footer', 'lc_tidyjs2026_custom_body_close_scripts', 99 );
+
+/**
+ * Load the CookieYes banner script async instead of render-blocking, without
+ * letting anything that sets cookies run ahead of it.
+ *
+ * The plugin prints its <script id="cookieyes"> as a blocking tag at
+ * wp_head priority 1, which Lighthouse puts ~750ms on first paint. This
+ * buffers that output (priority 0 to 2), adds async + load/error hooks, and
+ * defines window.lcAfterCky( fn ): fn runs once CookieYes has loaded (or
+ * failed to, e.g. blocked), so GA/GTM above wait on it. CookieYes then sees
+ * their scripts being added and gates them as before.
+ *
+ * @return void
+ */
+function lc_tidyjs2026_async_cookieyes_start() {
+	if ( is_admin() ) {
+		return;
+	}
+	ob_start(
+		static function ( $html ) {
+			$helper = '<script>(function(){var q=[],done=false;window.lcAfterCky=function(f){done?f():q.push(f);};window.lcCkyGo=function(){if(done){return;}done=true;q.forEach(function(f){f();});};})();</script>';
+			return preg_replace( '#<script id="cookieyes"([^>]*)></script>#', $helper . '<script id="cookieyes" async onload="lcCkyGo()" onerror="lcCkyGo()"$1></script>', $html, 1 );
+		}
+	);
+}
+add_action( 'wp_head', 'lc_tidyjs2026_async_cookieyes_start', 0 );
+
+/**
+ * Flush the buffer opened by lc_tidyjs2026_async_cookieyes_start().
+ *
+ * @return void
+ */
+function lc_tidyjs2026_async_cookieyes_end() {
+	if ( ! is_admin() && ob_get_level() ) {
+		ob_end_flush();
+	}
+}
+add_action( 'wp_head', 'lc_tidyjs2026_async_cookieyes_end', 2 );
