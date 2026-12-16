@@ -4,7 +4,7 @@ import { TextControl, TextareaControl } from '@wordpress/components';
 import EditorBlockShell from '../../_shared/EditorBlockShell';
 
 export default function Edit( { attributes, setAttributes, clientId } ) {
-	const { title, intro } = attributes;
+	const { title, intro, mapAlt } = attributes;
 	const blockProps = useBlockProps( { className: 'container lc-tidyjs2026-editor-block' } );
 
 	return (
@@ -18,6 +18,12 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				label={ __( 'Intro', 'lc-tidyjs2026' ) }
 				value={ intro }
 				onChange={ ( value ) => setAttributes( { intro: value } ) }
+			/>
+			<TextControl
+				label={ __( 'Map image alt text', 'lc-tidyjs2026' ) }
+				help={ __( 'Leave blank to use the default description.', 'lc-tidyjs2026' ) }
+				value={ mapAlt }
+				onChange={ ( value ) => setAttributes( { mapAlt: value } ) }
 			/>
 		</EditorBlockShell>
 	);

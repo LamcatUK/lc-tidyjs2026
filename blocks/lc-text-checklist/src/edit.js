@@ -14,11 +14,21 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				value={ title }
 				onChange={ ( value ) => setAttributes( { title: value } ) }
 			/>
-			<TextareaControl
-				label={ __( 'Intro', 'lc-tidyjs2026' ) }
-				value={ intro }
-				onChange={ ( value ) => setAttributes( { intro: value } ) }
-			/>
+			<div className="lc-tidyjs2026-editor-field">
+				<label className="lc-tidyjs2026-editor-field__label">{ __( 'Intro', 'lc-tidyjs2026' ) }</label>
+				<RichText
+					tagName="div"
+					identifier="intro"
+					className="lc-tidyjs2026-editor-field__control"
+					aria-label={ __( 'Intro', 'lc-tidyjs2026' ) }
+					placeholder={ __( 'Intro', 'lc-tidyjs2026' ) }
+					allowedFormats={ [ 'core/link', 'core/bold', 'core/italic' ] }
+					// Intros saved before this was rich text are plain text with newlines.
+					value={ ( intro || '' ).replace( /\r\n|\r|\n/g, '<br>' ) }
+					onChange={ ( value ) => setAttributes( { intro: value } ) }
+				/>
+				<p className="lc-tidyjs2026-editor-field__help">{ __( 'Press Enter twice for a new paragraph. Select text to add a link.', 'lc-tidyjs2026' ) }</p>
+			</div>
 			<div className="lc-tidyjs2026-editor-field">
 				<label className="lc-tidyjs2026-editor-field__label">{ __( 'Checklist', 'lc-tidyjs2026' ) }</label>
 				<RichText
