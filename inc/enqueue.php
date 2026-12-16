@@ -263,9 +263,9 @@ function lc_tidyjs2026_defer_trustindex_widget( $output ) {
 	$output = preg_replace( '#<script[^>]*>\s*\(function \(\) \{ if \(window\.tiLoaderFallback\).*?</script>#s', '', $output );
 
 	return preg_replace_callback(
-		'#<link\b[^>]*rel="stylesheet"[^>]*trustindex[^>]*>#',
+		'#<link\b(?=[^>]*rel=["\']stylesheet["\'])(?=[^>]*trustindex)[^>]*>#',
 		static function ( $m ) {
-			$deferred = str_replace( 'media="all"', 'media="print" onload="this.onload=null;this.media=\'all\'"', $m[0] );
+			$deferred = preg_replace( '/media=(["\'])all\1/', 'media="print" onload="this.onload=null;this.media=\'all\'"', $m[0] );
 			return $deferred . '<noscript>' . $m[0] . '</noscript>';
 		},
 		$output
