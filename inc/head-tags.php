@@ -48,7 +48,7 @@ function lc_tidyjs2026_head_tags() {
 				function gtag(){ dataLayer.push(arguments); }
 				// Consent Mode defaults, set before anything else is pushed. CookieYes
 				// (managed in its web app, no WP plugin UI) sends the update after the visitor chooses.
-				gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });
+				gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', functionality_storage: 'denied', personalization_storage: 'denied', security_storage: 'granted', wait_for_update: 500 });
 				gtag('js', new Date());
 				gtag('config', '<?= esc_js( $ga_property ); ?>');
 				// gtag.js is what sets cookies, so it's injected only once CookieYes has loaded
