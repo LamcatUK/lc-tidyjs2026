@@ -44,8 +44,10 @@ $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'hero' ) )
 							// Overrides WP's default sizes guess, which assumes 100vw
 							// at every width up to the image's own — wrong from the
 							// col-md-6 breakpoint (768px) up, where this image is
-							// only half the row, not the full one.
-							'sizes'         => '(max-width: 767px) 100vw, 50vw',
+							// only half the row, not the full one. Below that the
+							// .container's 18px side padding (x2) is taken off 100vw,
+							// otherwise a phone would pick a larger file than it needs.
+							'sizes'         => '(max-width: 767px) calc(100vw - 36px), 50vw',
 						)
 					);
 					?>
