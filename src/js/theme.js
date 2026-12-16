@@ -6,6 +6,7 @@ import { initLenis } from './lenis-init';
 import { initToc } from './toc';
 import { initCf7Redirect } from './cf7-redirect';
 import { initClickTracking } from './click-tracking';
+import { initLazyTrustindex } from './lazy-trustindex';
 
 document.addEventListener('DOMContentLoaded', () => {
 	initNavToggle();
@@ -16,4 +17,5 @@ document.addEventListener('DOMContentLoaded', () => {
 	initToc();
 	initCf7Redirect();
 	initClickTracking();
+	initLazyTrustindex();
 });

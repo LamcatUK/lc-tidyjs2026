@@ -7,11 +7,9 @@
  * 1 slide on mobile, 2 on tablet (md), 3 on desktop (lg) — matches this
  * theme's own breakpoints (src/build/tokens.config.js).
  */
-document.addEventListener( 'DOMContentLoaded', function () {
-	var sliderEl = document.querySelector( '.latest-guides__slider' );
-	if ( ! sliderEl || 'undefined' === typeof Swiper ) {
-		return;
-	}
+// Swiper itself is fetched by lcWhenVisible() (swiper-lazy.js) only once the
+// slider is near the viewport; this callback runs after it has loaded.
+window.lcWhenVisible( '.latest-guides__slider', function () {
 
 	new Swiper( '.latest-guides__slider', {
 		slidesPerView: 1,

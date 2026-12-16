@@ -9,11 +9,9 @@
  * inc/enqueue.php), not an ES import into the rollup bundle (theme.js),
  * which only handles this theme's own module-based JS.
  */
-document.addEventListener( 'DOMContentLoaded', function () {
-	var sliderEl = document.querySelector( '.review_slider__slider' );
-	if ( ! sliderEl || 'undefined' === typeof Swiper ) {
-		return;
-	}
+// Swiper itself is fetched by lcWhenVisible() (swiper-lazy.js) only once the
+// slider is near the viewport; this callback runs after it has loaded.
+window.lcWhenVisible( '.review_slider__slider', function () {
 
 	function setEqualHeight( selector ) {
 		var maxHeight = 0;

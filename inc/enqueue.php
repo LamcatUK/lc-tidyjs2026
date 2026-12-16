@@ -105,6 +105,38 @@ function lc_tidyjs2026_enqueue_vendor( $handle, $file, $is_css = false ) {
 }
 
 /**
+ * Enqueue the lazy Swiper loader instead of swiper-bundle.min.js itself.
+ *
+ * Both slider blocks sit below the fold, so the ~52KB bundle (and its
+ * parse/init cost) shouldn't be on the critical path. js/vendor/swiper-lazy.js
+ * exposes window.lcWhenVisible( selector, init ), which fetches the file at
+ * lcSwiperSrc only once the slider is near the viewport, then calls init.
+ * The stylesheet is still enqueued normally (and deferred above).
+ *
+ * @return void
+ */
+function lc_tidyjs2026_enqueue_swiper_lazy() {
+	$swiper_rel = '/js/vendor/swiper-bundle.min.js';
+	$swiper_abs = get_stylesheet_directory() . $swiper_rel;
+	$lazy_rel   = '/js/vendor/swiper-lazy.js';
+	$lazy_abs   = get_stylesheet_directory() . $lazy_rel;
+	if ( ! file_exists( $swiper_abs ) || ! file_exists( $lazy_abs ) ) {
+		return;
+	}
+
+	lc_tidyjs2026_enqueue_vendor( 'swiper-style', 'swiper-bundle.min.css', true );
+
+	if ( ! wp_script_is( 'lc-swiper-lazy', 'enqueued' ) ) {
+		wp_enqueue_script( 'lc-swiper-lazy', get_stylesheet_directory_uri() . $lazy_rel, array(), filemtime( $lazy_abs ), true );
+		wp_add_inline_script(
+			'lc-swiper-lazy',
+			'window.lcSwiperSrc=' . wp_json_encode( get_stylesheet_directory_uri() . $swiper_rel . '?ver=' . filemtime( $swiper_abs ) ) . ';',
+			'before'
+		);
+	}
+}
+
+/**
  * Enqueue theme.min.js.
  *
  * @return void
@@ -126,21 +158,20 @@ function lc_tidyjs2026_enqueue_scripts() {
 	lc_tidyjs2026_enqueue_vendor( 'fontawesome', 'fontawesome.min.css', true );
 
 	// Swiper 11.2.10, vendored (js/vendor/swiper-bundle.min.{js,css}, from
-	// cdn.jsdelivr.net/npm/swiper@11) — only on pages actually using the
-	// lc-review-slider block, rather than sitewide.
+	// cdn.jsdelivr.net/npm/swiper@11), loaded lazily — only on pages actually
+	// using the lc-review-slider block, rather than sitewide.
 	if ( is_singular() && has_block( 'lc-tidyjs2026/lc-review-slider' ) ) {
-		lc_tidyjs2026_enqueue_vendor( 'swiper-style', 'swiper-bundle.min.css', true );
-		lc_tidyjs2026_enqueue_vendor( 'swiper', 'swiper-bundle.min.js' );
+		lc_tidyjs2026_enqueue_swiper_lazy();
 
 		$init_rel = '/js/vendor/review-slider-init.js';
 		$init_abs = get_stylesheet_directory() . $init_rel;
 		if ( file_exists( $init_abs ) ) {
-			// Only depend on 'swiper' if it's actually registered — a script
-			// enqueued with a dependency on an unregistered handle is silently
-			// dropped by WP entirely (no error), not just missing that one
-			// dependency. Learned that the hard way: a missing vendor file
+			// Only depend on 'lc-swiper-lazy' if it's actually registered — a
+			// script enqueued with a dependency on an unregistered handle is
+			// silently dropped by WP entirely (no error), not just missing that
+			// one dependency. Learned that the hard way: a missing vendor file
 			// once took out this whole script's own enqueue, not just Swiper's.
-			$deps = wp_script_is( 'swiper', 'registered' ) ? array( 'swiper' ) : array();
+			$deps = wp_script_is( 'lc-swiper-lazy', 'registered' ) ? array( 'lc-swiper-lazy' ) : array();
 			wp_enqueue_script( 'lc-tidyjs2026-review-slider', get_stylesheet_directory_uri() . $init_rel, $deps, filemtime( $init_abs ), true );
 		}
 	}
@@ -161,13 +192,12 @@ function lc_tidyjs2026_enqueue_scripts() {
 	}
 
 	if ( $has_latest_guides ) {
-		lc_tidyjs2026_enqueue_vendor( 'swiper-style', 'swiper-bundle.min.css', true );
-		lc_tidyjs2026_enqueue_vendor( 'swiper', 'swiper-bundle.min.js' );
+		lc_tidyjs2026_enqueue_swiper_lazy();
 
 		$init_rel = '/js/vendor/latest-guides-init.js';
 		$init_abs = get_stylesheet_directory() . $init_rel;
 		if ( file_exists( $init_abs ) ) {
-			$deps = wp_script_is( 'swiper', 'registered' ) ? array( 'swiper' ) : array();
+			$deps = wp_script_is( 'lc-swiper-lazy', 'registered' ) ? array( 'lc-swiper-lazy' ) : array();
 			wp_enqueue_script( 'lc-tidyjs2026-latest-guides', get_stylesheet_directory_uri() . $init_rel, $deps, filemtime( $init_abs ), true );
 		}
 	}
@@ -190,3 +220,24 @@ function lc_tidyjs2026_enqueue_scripts() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'lc_tidyjs2026_enqueue_scripts' );
+
+/**
+ * Hold back the Trustindex reviews loader until the widget is near the
+ * viewport. The plugin enqueues cdn.trustindex.io/loader.js async in the
+ * footer, which still downloads and runs during page load even though the
+ * widget is far below the fold. Rewriting src to data-lc-src stops the
+ * browser fetching it; src/js/lazy-trustindex.js restores it on demand.
+ * Runs after the plugin's own script_loader_tag filters (priority 9999999).
+ *
+ * @param string $tag    Script tag markup.
+ * @param string $handle Script handle.
+ * @return string
+ */
+function lc_tidyjs2026_lazy_trustindex_loader( $tag, $handle ) {
+	if ( 'trustindex-loader-js' !== $handle || is_admin() ) {
+		return $tag;
+	}
+
+	return preg_replace( '/ src=([\'"])/', ' data-lc-src=$1', $tag, 1 );
+}
+add_filter( 'script_loader_tag', 'lc_tidyjs2026_lazy_trustindex_loader', 10000000, 2 );
