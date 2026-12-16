@@ -31,9 +31,10 @@ function lc_tidyjs2026_setup() {
 	// like medium_large does, so it works for any aspect ratio.
 	add_image_size( 'lc-tidyjs2026-640', 640, 0 );
 
-	// 600w candidate for the lc-hero image, whose mobile column is ~375-430px
-	// wide. Needs a Regenerate Thumbnails run for already-uploaded images.
-	add_image_size( 'lc-tidyjs2026-600', 600, 0 );
+	// 680w candidate: a ~376px mobile column at Lighthouse's ~1.75x density
+	// needs ~658px, which 640w falls just short of (so the browser jumps to
+	// 768w). Needs a Regenerate Thumbnails run for already-uploaded images.
+	add_image_size( 'lc-tidyjs2026-680', 680, 0 );
 
 	// Rename/extend per project.
 	register_nav_menus(
@@ -70,3 +71,17 @@ function lc_tidyjs2026_append_primary_nav_cta_items( $items, $args ) {
 	return $items;
 }
 add_filter( 'wp_nav_menu_items', 'lc_tidyjs2026_append_primary_nav_cta_items', 10, 2 );
+
+/**
+ * Slightly stronger WebP compression for generated sizes — Lighthouse flagged
+ * the hero's resized WebP as ~20KB heavier than it needs to be. Applies to
+ * thumbnails generated from now on (regenerate to apply to existing ones).
+ *
+ * @param int    $quality   Default quality.
+ * @param string $mime_type Image MIME type.
+ * @return int
+ */
+function lc_tidyjs2026_webp_quality( $quality, $mime_type ) {
+	return 'image/webp' === $mime_type ? 72 : $quality;
+}
+add_filter( 'wp_editor_set_quality', 'lc_tidyjs2026_webp_quality', 10, 2 );

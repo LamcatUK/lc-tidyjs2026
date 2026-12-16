@@ -241,3 +241,34 @@ function lc_tidyjs2026_lazy_trustindex_loader( $tag, $handle ) {
 	return preg_replace( '/ src=([\'"])/', ' data-lc-src=$1', $tag, 1 );
 }
 add_filter( 'script_loader_tag', 'lc_tidyjs2026_lazy_trustindex_loader', 10000000, 2 );
+
+/**
+ * Take the Trustindex widget's own loader and stylesheet off the critical path.
+ *
+ * The widget markup the plugin's shortcode returns carries two things that
+ * undo the deferral above: an inline "fallback" script that injects
+ * loader.js on DOMContentLoaded, and a plain <link rel="stylesheet"> that
+ * Lighthouse counts as render-blocking. The fallback is dropped (the loader
+ * is restored by src/js/lazy-trustindex.js), and the stylesheet is switched
+ * to the media="print" onload swap, with the original link in <noscript>.
+ *
+ * @param string $output Shortcode output.
+ * @return string
+ */
+function lc_tidyjs2026_defer_trustindex_widget( $output ) {
+	if ( false === strpos( $output, 'ti-widget' ) ) {
+		return $output;
+	}
+
+	$output = preg_replace( '#<script[^>]*>\s*\(function \(\) \{ if \(window\.tiLoaderFallback\).*?</script>#s', '', $output );
+
+	return preg_replace_callback(
+		'#<link\b[^>]*rel="stylesheet"[^>]*trustindex[^>]*>#',
+		static function ( $m ) {
+			$deferred = str_replace( 'media="all"', 'media="print" onload="this.onload=null;this.media=\'all\'"', $m[0] );
+			return $deferred . '<noscript>' . $m[0] . '</noscript>';
+		},
+		$output
+	);
+}
+add_filter( 'do_shortcode_tag', 'lc_tidyjs2026_defer_trustindex_widget' );
